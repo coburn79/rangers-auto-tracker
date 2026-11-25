@@ -1007,7 +1007,22 @@ body::before {
     <div class="modal-actions" style="flex-direction:column;gap:8px">
       <button class="mbtn mbtn-primary" id="btnConnectGist">Connect &amp; sync now</button>
       <button class="mbtn mbtn-secondary" id="btnDisconnectGist" style="display:none">Disconnect</button>
-      <button class="mbtn mbtn-secondary" id="btnCloseSyncModal">Close</button>
+    </div>
+
+    <div style="margin:18px 0 14px;display:flex;align-items:center;gap:10px">
+      <div style="flex:1;height:1px;background:var(--border-hard)"></div>
+      <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-soft)">Manual Backup</span>
+      <div style="flex:1;height:1px;background:var(--border-hard)"></div>
+    </div>
+    <div style="font-size:12px;color:var(--fg-soft);margin-bottom:12px;text-align:center">Export saves a JSON file you can keep in Files, iCloud or email. Import restores it.</div>
+    <div class="modal-actions" style="gap:8px">
+      <button class="mbtn mbtn-secondary" id="btnExport" style="flex:1">⬆ Export</button>
+      <button class="mbtn mbtn-secondary" id="btnImport" style="flex:1">⬇ Import</button>
+    </div>
+    <input type="file" id="importFileInput" accept=".json,application/json" style="display:none">
+
+    <div class="modal-actions" style="margin-top:14px">
+      <button class="mbtn mbtn-secondary" id="btnCloseSyncModal" style="width:100%">Close</button>
     </div>
   </div>
 </div>
@@ -1069,7 +1084,7 @@ body::before {
 </div>
 
 <script>
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 
 // ── Default data (verified from research) ──────────
 const DEFAULT_CARDS = [
@@ -1247,6 +1262,50 @@ async function pullFromGist(token, gistId) {
   const file = data.files['rangers-auto-tracker.json'];
   if (!file) throw new Error('File not found in Gist');
   return JSON.parse(file.content);
+}
+
+async function exportCollection() {
+  const payload = JSON.stringify({
+    version: VERSION,
+    exported: new Date().toISOString(),
+    cards: cards.map(c => ({ id: c.id, owned: c.owned, notes: c.notes, ...(c.custom ? c : {}) }))
+  }, null, 2);
+  const filename = `rangers-autos-${new Date().toISOString().slice(0,10)}.json`;
+  const file = new File([payload], filename, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Rangers Auto Tracker Backup' }); return; } catch(e) { if (e.name === 'AbortError') return; }
+  }
+  // Fallback: trigger download
+  const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  showToast('Backup file downloaded');
+}
+
+async function importCollection(file) {
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const imported = data.cards || data; // support bare array too
+    if (!Array.isArray(imported)) throw new Error('Invalid format');
+    let updated = 0;
+    const byId = new Map(imported.map(c => [c.id, c]));
+    cards = cards.map(c => {
+      const imp = byId.get(c.id);
+      if (!imp) return c;
+      updated++;
+      return { ...c, owned: !!imp.owned, notes: imp.notes ?? c.notes };
+    });
+    // Restore custom cards not in current defaults
+    for (const imp of imported) {
+      if (imp.custom && !cards.find(c => c.id === imp.id)) { cards.push(imp); updated++; }
+    }
+    save(); updateStats(); render();
+    showToast(`Backup restored — ${updated} cards updated`);
+    closeSyncModal();
+  } catch(e) {
+    showToast('Could not read file — check it is a Rangers Autos backup');
+  }
 }
 
 function schedulePush() {
@@ -1774,6 +1833,13 @@ function init() {
     setSyncDot('');
     updateSyncModalUI();
     showToast('Disconnected from Gist');
+  });
+  document.getElementById('btnExport').addEventListener('click', exportCollection);
+  document.getElementById('btnImport').addEventListener('click', () => document.getElementById('importFileInput').click());
+  document.getElementById('importFileInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) importCollection(file);
+    e.target.value = '';
   });
 
   // Enter to save in modal
