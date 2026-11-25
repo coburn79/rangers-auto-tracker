@@ -1,0 +1,1143 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Rangers Auto Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rangers Autos">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ── Tokens ──────────────────────────────── */
+:root {
+  --brand: #003399;
+  --brand-dark: #002277;
+  --brand-mid: #0044cc;
+  --brand-light: #e8eeff;
+
+  --bg: #f0f2f9;
+  --surface: #ffffff;
+  --surface2: #f8f9fd;
+  --fg: #111827;
+  --fg-mid: #374151;
+  --fg-soft: #6b7280;
+  --border: rgba(0,0,0,0.09);
+  --border-hard: #e5e7eb;
+
+  --owned: #16a34a;
+  --owned-bg: #f0fdf4;
+  --owned-border: #86efac;
+  --owned-text: #15803d;
+
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow: 0 2px 10px rgba(0,0,0,0.07);
+
+  --r-sm: 8px;
+  --r: 14px;
+  --r-lg: 20px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #080c1a;
+    --surface: #101828;
+    --surface2: #161f30;
+    --fg: #f1f5f9;
+    --fg-mid: #cbd5e1;
+    --fg-soft: #64748b;
+    --border: rgba(255,255,255,0.07);
+    --border-hard: #1e2a3d;
+    --brand-light: #0c1733;
+    --owned-bg: #052e16;
+    --owned-border: #166534;
+    --owned-text: #4ade80;
+    --shadow: 0 2px 10px rgba(0,0,0,0.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #080c1a;
+  --surface: #101828;
+  --surface2: #161f30;
+  --fg: #f1f5f9;
+  --fg-mid: #cbd5e1;
+  --fg-soft: #64748b;
+  --border: rgba(255,255,255,0.07);
+  --border-hard: #1e2a3d;
+  --brand-light: #0c1733;
+  --owned-bg: #052e16;
+  --owned-border: #166534;
+  --owned-text: #4ade80;
+  --shadow: 0 2px 10px rgba(0,0,0,0.3);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100%;
+  padding-left: max(0px, env(safe-area-inset-left, 0px));
+  padding-right: max(0px, env(safe-area-inset-right, 0px));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Safe-area top fill */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 110;
+  background: var(--brand);
+}
+
+/* ── Header ───────────────────────────────── */
+.header {
+  background: var(--brand);
+  color: white;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 100;
+}
+
+.header-inner {
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+
+.header-icon {
+  width: 36px;
+  height: 36px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.header-text { flex: 1; }
+.header-text h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  line-height: 1;
+  text-wrap: balance;
+}
+.header-text p {
+  font-size: 11px;
+  color: rgba(255,255,255,0.6);
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.btn-add {
+  background: rgba(255,255,255,0.18);
+  border: none;
+  color: white;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Inter', sans-serif;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-add:active { background: rgba(255,255,255,0.3); }
+
+/* Stats row */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+.stat {
+  padding: 8px 10px 10px;
+  text-align: center;
+  border-right: 1px solid rgba(255,255,255,0.1);
+}
+.stat:last-child { border-right: none; }
+.stat-val {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: white;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-lbl {
+  font-size: 10px;
+  color: rgba(255,255,255,0.55);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 2px;
+}
+
+/* Progress bar */
+.prog-track {
+  height: 3px;
+  background: rgba(255,255,255,0.15);
+}
+.prog-fill {
+  height: 100%;
+  background: #4ade80;
+  transition: width 0.4s ease;
+  min-width: 0;
+}
+
+/* ── Controls ─────────────────────────────── */
+.controls {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-hard);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+}
+
+.search-wrap {
+  position: relative;
+  margin-bottom: 10px;
+}
+.search-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fg-soft);
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  padding: 9px 12px 9px 38px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-hard);
+  background: var(--surface2);
+  color: var(--fg);
+  font-size: 15px;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+}
+.search-input:focus { border-color: var(--brand); }
+
+.filter-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 10px;
+}
+.filter-tabs::-webkit-scrollbar { display: none; }
+.ftab {
+  padding: 6px 15px;
+  border-radius: 20px;
+  border: none;
+  background: transparent;
+  color: var(--fg-soft);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: 'Inter', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.ftab.active {
+  background: var(--brand);
+  color: white;
+}
+
+/* ── Content ──────────────────────────────── */
+.content {
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+}
+
+.section-hint {
+  font-size: 12px;
+  color: var(--fg-soft);
+  padding: 10px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Player card */
+.pcard {
+  background: var(--surface);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-xs);
+  margin-bottom: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+  transition: border-color 0.2s;
+}
+.pcard.has-owned { border-color: var(--owned-border); }
+
+.pcard-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: white;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: -0.5px;
+  transition: background 0.2s;
+}
+.pcard.has-owned .avatar { background: var(--owned); }
+
+.pcard-info { flex: 1; min-width: 0; }
+.pcard-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pcard-meta {
+  font-size: 12px;
+  color: var(--fg-soft);
+  margin-top: 2px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pcard-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.pcard-badges { display: flex; gap: 4px; align-items: center; }
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+.badge-owned { background: var(--owned-bg); color: var(--owned-text); }
+.badge-count { background: var(--brand-light); color: var(--brand); }
+
+.chevron {
+  color: var(--fg-soft);
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+.pcard.expanded .chevron { transform: rotate(90deg); }
+
+/* Expandable card list */
+.card-list {
+  display: none;
+  border-top: 1px solid var(--border);
+}
+.pcard.expanded .card-list { display: block; }
+
+.ci {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.ci:last-of-type { border-bottom: none; }
+
+.ci-info { flex: 1; min-width: 0; }
+.ci-set {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-mid);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ci-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.ci-tag {
+  font-size: 11px;
+  color: var(--fg-soft);
+  background: var(--surface2);
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+}
+.ci-tag.code { font-family: monospace; font-size: 11px; }
+
+.ci-notes {
+  font-size: 11px;
+  color: var(--fg-soft);
+  font-style: italic;
+  margin-top: 3px;
+}
+
+/* Owned toggle button */
+.toggle-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid var(--border-hard);
+  background: var(--surface2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  color: var(--fg-soft);
+  transition: all 0.18s;
+}
+.toggle-btn.owned {
+  background: var(--owned);
+  border-color: var(--owned);
+  color: white;
+}
+
+/* Add another card row */
+.add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--brand-light);
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  width: 100%;
+  text-align: left;
+  font-family: 'Inter', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.add-row:active { opacity: 0.7; }
+
+/* Empty state */
+.empty {
+  text-align: center;
+  padding: 56px 24px;
+  color: var(--fg-soft);
+}
+.empty-icon { font-size: 48px; margin-bottom: 14px; }
+.empty h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  color: var(--fg-mid);
+  margin-bottom: 8px;
+}
+.empty p { font-size: 14px; line-height: 1.6; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--fg);
+  color: var(--surface);
+  padding: 10px 20px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 300;
+  opacity: 0;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ── Modal ────────────────────────────────── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.overlay.open { opacity: 1; pointer-events: auto; }
+
+.modal {
+  background: var(--surface);
+  border-radius: 22px 22px 0 0;
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 0 max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(20px, env(safe-area-inset-left, 0px));
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  -webkit-overflow-scrolling: touch;
+}
+.overlay.open .modal { transform: translateY(0); }
+
+.modal-handle {
+  width: 36px;
+  height: 4px;
+  background: var(--border-hard);
+  border-radius: 2px;
+  margin: 14px auto 20px;
+}
+.modal-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.modal-sub {
+  font-size: 13px;
+  color: var(--fg-soft);
+  margin-bottom: 22px;
+  line-height: 1.4;
+}
+
+.fg { margin-bottom: 15px; }
+.fl {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.req { color: #ef4444; }
+.fi, .fta {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: var(--r-sm);
+  border: 1.5px solid var(--border-hard);
+  background: var(--surface2);
+  color: var(--fg);
+  font-size: 15px;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  appearance: none;
+}
+.fi:focus, .fta:focus { border-color: var(--brand); }
+.fta { resize: vertical; min-height: 60px; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+.mbtn {
+  flex: 1;
+  padding: 14px;
+  border-radius: var(--r-sm);
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.mbtn:active { opacity: 0.8; }
+.mbtn-primary { background: var(--brand); color: white; }
+.mbtn-secondary { background: var(--surface2); color: var(--fg-mid); border: 1.5px solid var(--border-hard); }
+
+/* Delete button in expanded card */
+.ci-del {
+  font-size: 13px;
+  color: #ef4444;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  margin-left: auto;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+.ci-del:active { opacity: 1; }
+
+/* Info banner */
+.info-banner {
+  background: var(--brand-light);
+  border: 1px solid var(--brand);
+  border-radius: var(--r-sm);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--brand);
+  line-height: 1.5;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.info-banner svg { flex-shrink: 0; margin-top: 1px; }
+</style>
+
+<!-- Safe area top bar -->
+
+<!-- Header -->
+<header class="header" id="appHeader">
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div class="header-text">
+        <h1>Rangers Auto Tracker</h1>
+        <p>Autograph Card Collection</p>
+      </div>
+      <button class="btn-add" id="btnAddCard" aria-label="Add a card">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Add Card
+      </button>
+    </div>
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-val" id="statPlayers">0</div>
+        <div class="stat-lbl">Players</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="statOwned">0</div>
+        <div class="stat-lbl">Owned</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="statPct">0%</div>
+        <div class="stat-lbl">Complete</div>
+      </div>
+    </div>
+    <div class="prog-track">
+      <div class="prog-fill" id="progFill" style="width:0%"></div>
+    </div>
+  </div>
+</header>
+
+<!-- Search + Filter -->
+<div class="controls">
+  <div class="search-wrap">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input class="search-input" id="searchInput" type="search" placeholder="Search players…" autocomplete="off" autocorrect="off" spellcheck="false">
+  </div>
+  <div class="filter-tabs" id="filterTabs">
+    <button class="ftab active" data-filter="all">All Players</button>
+    <button class="ftab" data-filter="needed">Still Needed</button>
+    <button class="ftab" data-filter="owned">Owned</button>
+    <button class="ftab" data-filter="custom">My Additions</button>
+  </div>
+</div>
+
+<!-- Main content -->
+<main class="content">
+  <div class="info-banner" id="infoBanner">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <span><strong>38 verified cards · 20 players</strong> from Topps Chrome SPFL, Topps Chrome UEFA, Topps Merlin Chrome UEFA, Topps Decades 1990s UCC, Upper Deck, Panini & First Class Memorabilia. Tap any player to see their cards.</span>
+  </div>
+  <div id="playerList"></div>
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Add Card Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">Add Autograph Card</div>
+    <div class="modal-sub" id="modalSub">Log a Rangers autograph card you've found or own.</div>
+
+    <div class="fg">
+      <label class="fl" for="fPlayer">Player Name <span class="req">*</span></label>
+      <input class="fi" id="fPlayer" type="text" placeholder="e.g. Ally McCoist" list="playerSuggestions" autocomplete="off" autocorrect="off" spellcheck="false">
+      <datalist id="playerSuggestions"></datalist>
+    </div>
+
+    <div class="form-row">
+      <div class="fg">
+        <label class="fl" for="fPosition">Position</label>
+        <input class="fi" id="fPosition" type="text" placeholder="e.g. Striker" autocomplete="off">
+      </div>
+      <div class="fg">
+        <label class="fl" for="fEra">Years at Rangers</label>
+        <input class="fi" id="fEra" type="text" placeholder="e.g. 1983–98" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="fg">
+      <label class="fl" for="fSet">Card Set / Product <span class="req">*</span></label>
+      <input class="fi" id="fSet" type="text" placeholder="e.g. Topps Chrome UEFA" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="form-row">
+      <div class="fg">
+        <label class="fl" for="fYear">Year / Season</label>
+        <input class="fi" id="fYear" type="text" placeholder="e.g. 2023–24" autocomplete="off">
+      </div>
+      <div class="fg">
+        <label class="fl" for="fCode">Card Code / #</label>
+        <input class="fi" id="fCode" type="text" placeholder="e.g. CA-PG" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="fg">
+      <label class="fl" for="fMfr">Manufacturer</label>
+      <input class="fi" id="fMfr" type="text" placeholder="e.g. Topps" autocomplete="off" list="mfrList">
+      <datalist id="mfrList">
+        <option value="Topps">
+        <option value="Panini">
+        <option value="Upper Deck">
+        <option value="Futera">
+        <option value="Score">
+        <option value="Merlin">
+        <option value="First Class Memorabilia">
+      </datalist>
+    </div>
+
+    <div class="fg">
+      <label class="fl" for="fNotes">Notes</label>
+      <textarea class="fta" id="fNotes" placeholder="e.g. numbered /25, dual auto, etc."></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="mbtn mbtn-secondary" id="btnCancel">Cancel</button>
+      <button class="mbtn mbtn-primary" id="btnSave">Save Card</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Default data (verified from research) ──────────
+const DEFAULT_CARDS = [
+  // Alex Lowry
+  { id:'lowry-merlin-22-23-ac', player:'Alex Lowry', position:'Midfielder', era:'2020–present', set:'Topps Merlin Chrome UEFA – Base Autographs', year:'2022–23', code:'AC-AL', manufacturer:'Topps', notes:'', owned:false, custom:false },
+  { id:'lowry-merlin-22-23-u21', player:'Alex Lowry', position:'Midfielder', era:'2020–present', set:'Topps Merlin Chrome UEFA – U21 Stars Autographs', year:'2022–23', code:'U21-4', manufacturer:'Topps', notes:'Serial numbered. Odds: 1:1,229 hobby packs', owned:false, custom:false },
+
+  // Ally McCoist
+  { id:'mccoist-ud-97-98', player:'Ally McCoist', position:'Striker', era:'1983–98', set:'Upper Deck Rangers Legends Autograph', year:'1997–98', code:'#90R / 90T', manufacturer:'Upper Deck', notes:'#90R = redemption; #90T = takeback. Genuine hard-signed on-card', owned:false, custom:false },
+
+  // Andy Goram
+  { id:'goram-signed-card', player:'Andy Goram', position:'Goalkeeper', era:'1991–98', set:'Single Signed Card', year:'—', code:'—', manufacturer:'First Class Memorabilia', notes:'Individual hand-signed card. Not part of a boxed set.', owned:false, custom:false },
+
+  // Brian Laudrup
+  { id:'laudrup-spfl-21-22', player:'Brian Laudrup', position:'Winger', era:'1994–98', set:'Topps Chrome SPFL – Autographs', year:'2021–22', code:'CA-BL', manufacturer:'Topps', notes:'Part of 22-card auto set in Scottish Premiership product', owned:false, custom:false },
+  { id:'laudrup-spfl-22-23', player:'Brian Laudrup', position:'Winger', era:'1994–98', set:'Topps Chrome SPFL – Chrome Autographs', year:'2022–23', code:'CA-BL', manufacturer:'Topps', notes:'Part of 35-card auto set', owned:false, custom:false },
+  { id:'laudrup-ucc-23-24-dual', player:'Brian Laudrup', position:'Winger', era:'1994–98', set:'Topps Chrome UEFA – Dual Autograph (w/ Gascoigne)', year:'2023–24', code:'DA-GL', manufacturer:'Topps', notes:'Dual auto with Paul Gascoigne. Odds: 1:2,549 hobby. Orange /25, Black /10, Red /5, SuperFractor 1/1', owned:false, custom:false },
+  { id:'laudrup-spfl-23-24-leg', player:'Brian Laudrup', position:'Winger', era:'1994–98', set:'Topps SPFL – Legends Autograph', year:'2023–24', code:'—', manufacturer:'Topps', notes:'Legends subset in standard (non-Chrome) SPFL 2023-24 product', owned:false, custom:false },
+  { id:'laudrup-decades-25', player:'Brian Laudrup', position:'Winger', era:'1994–98', set:'Topps Decades 1990s UCC – Terrace Heroes Auto', year:'2025', code:'—', manufacturer:'Topps', notes:'Part of 31-card Terrace Heroes Auto set', owned:false, custom:false },
+
+  // Claudio Reyna
+  { id:'reyna-spfl-21-22', player:'Claudio Reyna', position:'Midfielder', era:'1999–2001', set:'Topps Chrome SPFL – Autographs', year:'2021–22', code:'CA-CR', manufacturer:'Topps', notes:'American international, known as "Captain America" of USMNT', owned:false, custom:false },
+
+  // Danilo
+  { id:'danilo-chrome-ucc-23-24', player:'Danilo', position:'Striker', era:'2022–24', set:'Topps Chrome UEFA Club Competitions – Chrome Autographs', year:'2023–24', code:'CA-D', manufacturer:'Topps', notes:'Parallels: Violet /299, Pink /250, Aqua /199 through SuperFractor 1/1', owned:false, custom:false },
+  { id:'danilo-spfl-23-24', player:'Danilo', position:'Striker', era:'2022–24', set:'Topps SPFL – Autograph', year:'2023–24', code:'—', manufacturer:'Topps', notes:'Part of 14-card autograph subset in standard SPFL product', owned:false, custom:false },
+
+  // Davie Cooper
+  { id:'cooper-panini-signed', player:'Davie Cooper', position:'Winger', era:'1977–89, 1994', set:'Panini Football Card – Hand Signed', year:'—', code:'—', manufacturer:'Panini', notes:'Genuine hand-signed Panini card. Sold by First Class Memorabilia', owned:false, custom:false },
+
+  // Fashion Sakala
+  { id:'sakala-merlin-22-23', player:'Fashion Sakala', position:'Forward', era:'2021–23', set:'Topps Merlin Chrome UEFA – Base Autographs', year:'2022–23', code:'AC-FS', manufacturer:'Topps', notes:'Zambian international', owned:false, custom:false },
+
+  // Gennaro Gattuso
+  { id:'gattuso-spfl-22-23', player:'Gennaro Gattuso', position:'Midfielder', era:'1997–98', set:'Topps Chrome SPFL – Chrome Autographs', year:'2022–23', code:'CA-GA', manufacturer:'Topps', notes:'On loan from AC Milan; later became Italy World Cup winner and legendary player', owned:false, custom:false },
+
+  // Giovanni van Bronckhorst
+  { id:'gvb-spfl-21-22', player:'Giovanni van Bronckhorst', position:'Midfielder / Left back', era:'1998–2001 · Manager 2021–22', set:'Topps Chrome SPFL – Autographs', year:'2021–22', code:'CA-GVB', manufacturer:'Topps', notes:'', owned:false, custom:false },
+  { id:'gvb-spfl-22-23', player:'Giovanni van Bronckhorst', position:'Midfielder / Left back', era:'1998–2001 · Manager 2021–22', set:'Topps Chrome SPFL – Chrome Autographs', year:'2022–23', code:'CA-BH', manufacturer:'Topps', notes:'Different code to 2021-22 version', owned:false, custom:false },
+  { id:'gvb-chrome-ucc-24-25', player:'Giovanni van Bronckhorst', position:'Midfielder / Left back', era:'1998–2001 · Manager 2021–22', set:'Topps Chrome UEFA Club Competitions – Chrome Autographs', year:'2024–25', code:'A-GV', manufacturer:'Topps', notes:'', owned:false, custom:false },
+
+  // Ianis Hagi
+  { id:'hagi-spfl-22-23', player:'Ianis Hagi', position:'Winger / AM', era:'2020–23', set:'Topps Chrome SPFL – Chrome Autographs', year:'2022–23', code:'CA-IH', manufacturer:'Topps', notes:"Son of Romanian legend Gheorghe Hagi", owned:false, custom:false },
+  { id:'hagi-merlin-22-23', player:'Ianis Hagi', position:'Winger / AM', era:'2020–23', set:'Topps Merlin Chrome UEFA – Base Autographs', year:'2022–23', code:'AC-IH', manufacturer:'Topps', notes:'', owned:false, custom:false },
+
+  // Jermain Defoe
+  { id:'defoe-spfl-21-22', player:'Jermain Defoe', position:'Striker', era:'2019–21', set:'Topps Chrome SPFL – Autographs', year:'2021–22', code:'CA-JD', manufacturer:'Topps', notes:'England international, 57 caps, 20 goals for England', owned:false, custom:false },
+  { id:'defoe-spfl-22-23', player:'Jermain Defoe', position:'Striker', era:'2019–21', set:'Topps Chrome SPFL – Chrome Autographs', year:'2022–23', code:'CA-JD', manufacturer:'Topps', notes:'', owned:false, custom:false },
+
+  // John Greig
+  { id:'greig-first-class', player:'John Greig', position:'Midfielder / Captain', era:'1960–78', set:'First Class Memorabilia Signed Trading Card', year:'—', code:'—', manufacturer:'First Class Memorabilia', notes:"Rangers all-time legend. First Rangers captain to lift a European trophy (1972 Cup Winners' Cup)", owned:false, custom:false },
+
+  // Jörg Albertz
+  { id:'albertz-decades-25', player:'Jörg Albertz', position:'Midfielder', era:'1996–2001', set:'Topps Decades 1990s UCC – Terrace Heroes Auto', year:'2025', code:'—', manufacturer:'Topps', notes:'German international, known as "The Hammer" for his powerful shot', owned:false, custom:false },
+
+  // Leon King
+  { id:'king-spfl-21-22', player:'Leon King', position:'Centre back', era:'2021–present', set:'Topps Chrome SPFL – Autographs', year:'2021–22', code:'CA-LK', manufacturer:'Topps', notes:'Scotland youth international, homegrown Rangers talent', owned:false, custom:false },
+
+  // Mikey Moore
+  { id:'mmoore-chrome-ucc-25-26', player:'Mikey Moore', position:'Winger', era:'2024–25', set:'Topps Chrome UEFA – Future Stars Autographs', year:'2025–26', code:'FSA-MM', manufacturer:'Topps', notes:'On loan from Tottenham Hotspur', owned:false, custom:false },
+  { id:'mmoore-summer-signings-25', player:'Mikey Moore', position:'Winger', era:'2024–25', set:'Topps Summer Signings UEFA', year:'2025–26', code:'—', manufacturer:'Topps', notes:'Numbered /99 and /50 parallels exist. Available on eBay UK circa £31', owned:false, custom:false },
+
+  // Paul Gascoigne
+  { id:'pg-merlin-21-22-aa', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Merlin Chrome UEFA – Ageless Alchemy Autographs', year:'2021–22', code:'AA-13', manufacturer:'Topps', notes:'10-card serial-numbered set', owned:false, custom:false },
+  { id:'pg-merlin-22-23-ac', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Merlin Chrome UEFA – Base Autographs', year:'2022–23', code:'AC-PG', manufacturer:'Topps', notes:'', owned:false, custom:false },
+  { id:'pg-spfl-21-22', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Chrome SPFL – Autographs', year:'2021–22', code:'CA-PG', manufacturer:'Topps', notes:'Part of 22-card auto set in Scottish Premiership product', owned:false, custom:false },
+  { id:'pg-spfl-22-23-ca', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Chrome SPFL – Chrome Autographs', year:'2022–23', code:'CA-PG', manufacturer:'Topps', notes:'', owned:false, custom:false },
+  { id:'pg-spfl-22-23-ll', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Chrome SPFL – League Legends Autographs', year:'2022–23', code:'LL-9', manufacturer:'Topps', notes:'Serial numbered. Odds: 1:999 hobby packs. Only 5 cards in set', owned:false, custom:false },
+  { id:'pg-chrome-ucc-23-24', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Chrome UEFA Club Competitions – Chrome Autographs', year:'2023–24', code:'CA-PG', manufacturer:'Topps', notes:'Parallels: Pink /250, Aqua /199, Blue /150, Green /99, Gold /50, Orange /25, Black /10, Red /5, SuperFractor 1/1', owned:false, custom:false },
+  { id:'pg-chrome-ucc-24-25', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Chrome UEFA Club Competitions – Chrome Autographs', year:'2024–25', code:'CA-PG', manufacturer:'Topps', notes:'Same code as 2023-24 version', owned:false, custom:false },
+  { id:'pg-chrome-ucc-24-25-usa', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Chrome UEFA – Ultimate Stage Autographs', year:'2024–25', code:'USA-PG', manufacturer:'Topps', notes:'Ultra-short print insert set within Chrome UEFA product', owned:false, custom:false },
+  { id:'pg-spfl-23-24-leg', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps SPFL – Legends Autograph', year:'2023–24', code:'—', manufacturer:'Topps', notes:'Legends subset in standard (non-Chrome) SPFL 2023-24 product', owned:false, custom:false },
+  { id:'pg-decades-25-adidas', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Decades 1990s UCC – Adidas Predator Auto', year:'2025', code:'—', manufacturer:'Topps', notes:'5-card set', owned:false, custom:false },
+  { id:'pg-decades-25-silky', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Decades 1990s UCC – Silky Skills Auto', year:'2025', code:'—', manufacturer:'Topps', notes:'5-card set', owned:false, custom:false },
+  { id:'pg-decades-25-retro', player:'Paul Gascoigne', position:'Midfielder', era:'1995–98', set:'Topps Decades 1990s UCC – Retro Relic Autograph', year:'2025', code:'—', manufacturer:'Topps', notes:'8-card set, numbered /25 or less', owned:false, custom:false },
+
+  // Richard Gough
+  { id:'gough-panini-92', player:'Richard Gough', position:'Defender / Captain', era:'1987–97', set:'Panini Official Players Collection – Hand Signed', year:'1992', code:'#389', manufacturer:'Panini', notes:'Vintage hand-signed card. Sold on eBay UK circa £5–10', owned:false, custom:false },
+
+  // Ronald De Boer
+  { id:'deboer-spfl-22-23-ll', player:'Ronald De Boer', position:'Midfielder', era:'2000–04', set:'Topps Chrome SPFL – League Legends Autographs', year:'2022–23', code:'LL-10', manufacturer:'Topps', notes:"Dutch international, twin brother of Frank de Boer. 5-card set, odds: 1:999 packs", owned:false, custom:false },
+
+  // Ryan Jack
+  { id:'jack-spfl-22-23', player:'Ryan Jack', position:'Midfielder', era:'2017–23', set:'Topps Chrome SPFL – Chrome Autographs', year:'2022–23', code:'CA-RJ', manufacturer:'Topps', notes:'Scotland international', owned:false, custom:false }
+];
+
+// ── State ────────────────────────────────────────
+let cards = [];
+let filter = 'all';
+let search = '';
+let expanded = new Set();
+const STORE_KEY = 'rangers-auto-v1';
+
+// ── Storage ──────────────────────────────────────
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const { cards: saved = [], exp = [] } = JSON.parse(raw);
+      expanded = new Set(exp);
+      const byId = new Map(saved.map(c => [c.id, c]));
+      const defIds = new Set(DEFAULT_CARDS.map(d => d.id));
+      // Merge defaults with saved state
+      const merged = DEFAULT_CARDS.map(d => ({
+        ...d,
+        ...(byId.has(d.id) ? { owned: byId.get(d.id).owned, notes: byId.get(d.id).notes } : {})
+      }));
+      // Append custom cards
+      for (const c of saved) {
+        if (!defIds.has(c.id)) merged.push(c);
+      }
+      return merged;
+    }
+  } catch (e) {}
+  return DEFAULT_CARDS.map(c => ({ ...c }));
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      cards: cards.map(c => ({ id: c.id, owned: c.owned, notes: c.notes, ...(c.custom ? c : {}) })),
+      exp: [...expanded]
+    }));
+  } catch (e) {}
+}
+
+// ── Helpers ──────────────────────────────────────
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+function initials(name) {
+  return name.split(' ').slice(0,2).map(w => w[0]||'').join('').toUpperCase() || '?';
+}
+
+function uid() {
+  return 'cust-' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+}
+
+// ── Grouping ─────────────────────────────────────
+function groupCards(cs) {
+  const map = new Map();
+  for (const c of cs) {
+    if (!map.has(c.player)) {
+      map.set(c.player, { player: c.player, position: c.position, era: c.era, cards: [], custom: c.custom });
+    }
+    map.get(c.player).cards.push(c);
+  }
+  return [...map.values()].sort((a,b) => a.player.localeCompare(b.player));
+}
+
+function applyFilter(groups) {
+  let result = groups;
+  const q = search.trim().toLowerCase();
+  if (q) result = result.filter(g => g.player.toLowerCase().includes(q) || g.cards.some(c => c.set.toLowerCase().includes(q)));
+  if (filter === 'owned') result = result.filter(g => g.cards.some(c => c.owned));
+  if (filter === 'needed') result = result.filter(g => !g.cards.some(c => c.owned));
+  if (filter === 'custom') result = result.filter(g => g.cards.some(c => c.custom));
+  return result;
+}
+
+// ── Stats ─────────────────────────────────────────
+function updateStats() {
+  const groups = groupCards(cards);
+  const total = groups.length;
+  const owned = groups.filter(g => g.cards.some(c => c.owned)).length;
+  const pct = total ? Math.round(owned / total * 100) : 0;
+  document.getElementById('statPlayers').textContent = total;
+  document.getElementById('statOwned').textContent = owned;
+  document.getElementById('statPct').textContent = pct + '%';
+  document.getElementById('progFill').style.width = pct + '%';
+}
+
+// ── Render ────────────────────────────────────────
+function render() {
+  const all = groupCards(cards);
+  const groups = applyFilter(all);
+  const list = document.getElementById('playerList');
+
+  if (groups.length === 0) {
+    list.innerHTML = `<div class="empty">
+      <div class="empty-icon">⚽</div>
+      <h3>${filter === 'custom' ? 'No custom cards yet' : filter === 'owned' ? 'Nothing owned yet' : filter === 'needed' ? 'All players covered!' : 'No results'}</h3>
+      <p>${filter === 'custom' ? 'Cards you add will appear here.' : filter === 'owned' ? 'Tap the circle on a card to mark it as owned.' : filter === 'needed' ? 'Great work — you have an autograph for every known player.' : 'Try a different search term.'}</p>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = groups.map(g => {
+    const hasOwned = g.cards.some(c => c.owned);
+    const isExp = expanded.has(g.player);
+    return `
+<div class="pcard${hasOwned?' has-owned':''}${isExp?' expanded':''}" data-player="${esc(g.player)}">
+  <div class="pcard-header" onclick="toggleExpand('${esc(g.player)}')">
+    <div class="avatar">${esc(initials(g.player))}</div>
+    <div class="pcard-info">
+      <div class="pcard-name">${esc(g.player)}</div>
+      <div class="pcard-meta">
+        ${g.position ? `<span>${esc(g.position)}</span>` : ''}
+        ${g.era ? `<span>· ${esc(g.era)}</span>` : ''}
+      </div>
+    </div>
+    <div class="pcard-right">
+      <div class="pcard-badges">
+        ${hasOwned ? `<span class="badge badge-owned">✓ Owned</span>` : ''}
+        <span class="badge badge-count">${g.cards.length} card${g.cards.length>1?'s':''}</span>
+      </div>
+      <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+    </div>
+  </div>
+  <div class="card-list">
+    ${g.cards.map(c => `
+    <div class="ci" data-card="${esc(c.id)}">
+      <div class="ci-info">
+        <div class="ci-set">${esc(c.set)}</div>
+        <div class="ci-tags">
+          ${c.year && c.year!=='—' ? `<span class="ci-tag">${esc(c.year)}</span>` : ''}
+          ${c.code && c.code!=='—' ? `<span class="ci-tag code">${esc(c.code)}</span>` : ''}
+          ${c.manufacturer ? `<span class="ci-tag">${esc(c.manufacturer)}</span>` : ''}
+          ${c.custom ? `<span class="ci-tag" style="color:var(--brand);border-color:var(--brand)">My addition</span>` : ''}
+        </div>
+        ${c.notes ? `<div class="ci-notes">${esc(c.notes)}</div>` : ''}
+      </div>
+      ${c.custom ? `<button class="ci-del" onclick="deleteCard(event,'${esc(c.id)}')" aria-label="Delete">✕</button>` : ''}
+      <button class="toggle-btn${c.owned?' owned':''}" onclick="toggleOwned(event,'${esc(c.id)}')" aria-label="${c.owned?'Mark as not owned':'Mark as owned'}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${c.owned?3:2}"><path d="M20 6L9 17l-5-5"/></svg>
+      </button>
+    </div>`).join('')}
+    <button class="add-row" onclick="openModal('${esc(g.player)}')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+      Add another card for ${esc(g.player)}
+    </button>
+  </div>
+</div>`;
+  }).join('');
+}
+
+// ── Actions ───────────────────────────────────────
+function toggleExpand(player) {
+  if (expanded.has(player)) expanded.delete(player);
+  else expanded.add(player);
+  save();
+  render();
+}
+
+function toggleOwned(e, id) {
+  e.stopPropagation();
+  const card = cards.find(c => c.id === id);
+  if (!card) return;
+  card.owned = !card.owned;
+  save();
+  updateStats();
+  render();
+  showToast(card.owned ? `✓ ${card.player} marked as owned` : `Unmarked – ${card.player}`);
+}
+
+function deleteCard(e, id) {
+  e.stopPropagation();
+  const idx = cards.findIndex(c => c.id === id);
+  if (idx === -1) return;
+  const c = cards[idx];
+  if (!c.custom) return;
+  cards.splice(idx, 1);
+  save();
+  updateStats();
+  render();
+  showToast('Card removed');
+}
+
+// ── Toast ─────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ── Modal ─────────────────────────────────────────
+let prefillPlayer = '';
+
+function openModal(player = '') {
+  prefillPlayer = player;
+  document.getElementById('fPlayer').value = player;
+  // Auto-fill position/era from existing player data
+  if (player) {
+    const existing = cards.find(c => c.player === player);
+    if (existing) {
+      document.getElementById('fPosition').value = existing.position || '';
+      document.getElementById('fEra').value = existing.era || '';
+    }
+    document.getElementById('modalTitle').textContent = 'Add Card for ' + player;
+    document.getElementById('modalSub').textContent = 'Add another autograph set for this player.';
+  } else {
+    document.getElementById('modalTitle').textContent = 'Add Autograph Card';
+    document.getElementById('modalSub').textContent = 'Log a Rangers autograph card you\'ve found or own.';
+    document.getElementById('fPosition').value = '';
+    document.getElementById('fEra').value = '';
+  }
+  document.getElementById('fSet').value = '';
+  document.getElementById('fYear').value = '';
+  document.getElementById('fCode').value = '';
+  document.getElementById('fMfr').value = '';
+  document.getElementById('fNotes').value = '';
+
+  // Update player suggestions
+  const players = [...new Set(cards.map(c => c.player))].sort();
+  document.getElementById('playerSuggestions').innerHTML = players.map(p => `<option value="${esc(p)}">`).join('');
+
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('fPlayer').focus(), 350);
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function saveCard() {
+  const player = document.getElementById('fPlayer').value.trim();
+  const set = document.getElementById('fSet').value.trim();
+  if (!player || !set) {
+    showToast('Player name and card set are required');
+    return;
+  }
+  const card = {
+    id: uid(),
+    player,
+    position: document.getElementById('fPosition').value.trim(),
+    era: document.getElementById('fEra').value.trim(),
+    set,
+    year: document.getElementById('fYear').value.trim() || '—',
+    code: document.getElementById('fCode').value.trim() || '—',
+    manufacturer: document.getElementById('fMfr').value.trim(),
+    notes: document.getElementById('fNotes').value.trim(),
+    owned: false,
+    custom: true
+  };
+  cards.push(card);
+  expanded.add(player);
+  save();
+  updateStats();
+  render();
+  closeModal();
+  showToast(`Added: ${player}`);
+}
+
+// ── Init ──────────────────────────────────────────
+function init() {
+  cards = load();
+
+  // Wire up filter tabs
+  document.getElementById('filterTabs').addEventListener('click', e => {
+    const tab = e.target.closest('.ftab');
+    if (!tab) return;
+    document.querySelectorAll('.ftab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    filter = tab.dataset.filter;
+    render();
+  });
+
+  // Search
+  document.getElementById('searchInput').addEventListener('input', e => {
+    search = e.target.value;
+    render();
+  });
+
+  // Add button
+  document.getElementById('btnAddCard').addEventListener('click', () => openModal());
+  document.getElementById('btnCancel').addEventListener('click', closeModal);
+  document.getElementById('btnSave').addEventListener('click', saveCard);
+
+  // Close modal on overlay click
+  document.getElementById('overlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('overlay')) closeModal();
+  });
+
+  // Enter to save in modal
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && document.getElementById('overlay').classList.contains('open')) {
+      const active = document.activeElement;
+      if (active && active.tagName !== 'TEXTAREA') saveCard();
+    }
+    if (e.key === 'Escape') closeModal();
+  });
+
+  updateStats();
+  render();
+}
+
+init();
+</script>
+
+</body></html>
