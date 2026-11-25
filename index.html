@@ -1084,7 +1084,7 @@ body::before {
 </div>
 
 <script>
-const VERSION = '1.7.0';
+const VERSION = '1.7.1';
 
 // ── Default data (verified from research) ──────────
 const DEFAULT_CARDS = [
@@ -1345,7 +1345,7 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
       const { cards: saved = [], exp = [] } = JSON.parse(raw);
-      expanded = new Set(exp);
+      expanded = new Set(exp.slice(0, 1)); // accordion: max 1 open
       const byId = new Map(saved.map(c => [c.id, c]));
       const defIds = new Set(DEFAULT_CARDS.map(d => d.id));
       // Merge defaults with saved state
