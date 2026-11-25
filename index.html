@@ -882,7 +882,7 @@ body::before {
 </div>
 
 <script>
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 
 // ── Default data (verified from research) ──────────
 const DEFAULT_CARDS = [
@@ -1137,11 +1137,30 @@ function uid() {
 }
 
 // ── eBay search URL ───────────────────────────────
-function ebayUrl(card) {
+function ebayQuery(card) {
   const setShort = card.set.split('–')[0].trim().replace(/UEFA Club Competitions/,'UEFA').replace(/\s+/g,' ');
-  const terms = [card.player, 'Rangers', setShort, card.code && card.code !== '—' ? card.code : '', 'autograph']
+  return [card.player, 'Rangers', setShort, card.code && card.code !== '—' ? card.code : '', 'autograph']
     .filter(Boolean).join(' ');
-  return 'https://www.ebay.co.uk/sch/i.html?_nkw=' + encodeURIComponent(terms) + '&_sacat=0';
+}
+
+function ebayUrl(card) {
+  return 'https://www.ebay.co.uk/sch/i.html?_nkw=' + encodeURIComponent(ebayQuery(card)) + '&_sacat=0';
+}
+
+function openOnEbay(e, el) {
+  e.stopPropagation();
+  e.preventDefault();
+  const query = el.dataset.ebayQ;
+  const webUrl = el.dataset.ebayUrl;
+  // Try eBay app scheme; fall back to web after 600ms if app not installed
+  let opened = false;
+  const onHide = () => { opened = true; };
+  document.addEventListener('visibilitychange', onHide, { once: true });
+  window.location.href = 'ebay://search?query=' + encodeURIComponent(query);
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', onHide);
+    if (!opened) window.open(webUrl, '_blank', 'noopener');
+  }, 600);
 }
 
 // ── Grouping ─────────────────────────────────────
@@ -1234,7 +1253,7 @@ function render() {
           ${c.custom ? `<span class="ci-tag" style="color:var(--brand);border-color:var(--brand)">My addition</span>` : ''}
         </div>
         ${c.notes ? `<div class="ci-notes">${esc(c.notes)}</div>` : ''}
-        <a class="ci-ebay" href="${ebayUrl(c)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">
+        <a class="ci-ebay" href="${ebayUrl(c)}" data-ebay-q="${esc(ebayQuery(c))}" data-ebay-url="${esc(ebayUrl(c))}" onclick="openOnEbay(event,this)" rel="noopener">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           Find on eBay
         </a>
