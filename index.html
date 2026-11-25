@@ -196,6 +196,8 @@ body::before {
   border-right: 1px solid rgba(255,255,255,0.1);
 }
 .stat:last-child { border-right: none; }
+.stat-clickable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.stat-clickable:active { background: rgba(255,255,255,0.1); }
 .stat-val {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 22px;
@@ -871,9 +873,9 @@ body::before {
         <div class="stat-val" id="statPlayers">0</div>
         <div class="stat-lbl">Players</div>
       </div>
-      <div class="stat">
+      <div class="stat stat-clickable" id="statOwnedBox" title="Show owned cards">
         <div class="stat-val" id="statOwned">0</div>
-        <div class="stat-lbl">Owned</div>
+        <div class="stat-lbl">Owned ›</div>
       </div>
       <div class="stat">
         <div class="stat-val" id="statPct">0%</div>
@@ -1084,7 +1086,7 @@ body::before {
 </div>
 
 <script>
-const VERSION = '1.7.1';
+const VERSION = '1.8.0';
 
 // ── Default data (verified from research) ──────────
 const DEFAULT_CARDS = [
@@ -1786,6 +1788,12 @@ function init() {
   });
 
   // Add card button
+  document.getElementById('statOwnedBox').addEventListener('click', () => {
+    filter = 'owned';
+    document.querySelectorAll('.ftab').forEach(t => t.classList.toggle('active', t.dataset.filter === 'owned'));
+    render();
+    document.querySelector('.controls').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
   document.getElementById('btnAddCard').addEventListener('click', () => openModal());
   document.getElementById('btnCancel').addEventListener('click', closeModal);
   document.getElementById('btnSave').addEventListener('click', saveCard);
