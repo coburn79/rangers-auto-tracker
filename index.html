@@ -1084,7 +1084,7 @@ body::before {
 </div>
 
 <script>
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 
 // ── Default data (verified from research) ──────────
 const DEFAULT_CARDS = [
@@ -1275,11 +1275,9 @@ async function exportCollection() {
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Rangers Auto Tracker Backup' }); return; } catch(e) { if (e.name === 'AbortError') return; }
   }
-  // Fallback: trigger download
-  const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
-  const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-  showToast('Backup file downloaded');
+  // Fallback: copy JSON to clipboard
+  try { await navigator.clipboard.writeText(payload); showToast('Backup copied to clipboard'); }
+  catch(e) { showToast('Share not supported on this device'); }
 }
 
 async function importCollection(file) {
