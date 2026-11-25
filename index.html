@@ -628,7 +628,7 @@ body::before {
       </div>
       <div class="header-text">
         <h1>Rangers Auto Tracker</h1>
-        <p>Autograph Card Collection</p>
+        <p id="appVersion">Autograph Card Collection</p>
       </div>
       <button class="btn-add" id="btnAddCard" aria-label="Add a card">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
@@ -750,6 +750,8 @@ body::before {
 </div>
 
 <script>
+const VERSION = '1.0.0';
+
 // ── Default data (verified from research) ──────────
 const DEFAULT_CARDS = [
   // Alex Lowry
@@ -1132,6 +1134,8 @@ function init() {
     }
     if (e.key === 'Escape') closeModal();
   });
+
+  document.getElementById('appVersion').textContent = `Autograph Card Collection · v${VERSION}`;
 
   updateStats();
   render();
