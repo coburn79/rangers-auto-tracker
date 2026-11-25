@@ -626,6 +626,53 @@ body::before {
 }
 .ci-del:active { opacity: 1; }
 
+/* Sync button */
+.btn-sync {
+  position: relative;
+  background: rgba(255,255,255,0.18);
+  border: none;
+  color: white;
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-sync:active { background: rgba(255,255,255,0.3); }
+.sync-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: none;
+  border: 1.5px solid var(--brand);
+}
+.sync-dot.ok    { display: block; background: #4ade80; }
+.sync-dot.error { display: block; background: #f87171; }
+.sync-dot.busy  { display: block; background: #fbbf24; animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* Sync modal specifics */
+.sync-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--fg-soft);
+  margin-top: -8px;
+  margin-bottom: 16px;
+}
+.sync-status-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.sync-status-dot.ok    { background: #16a34a; }
+.sync-status-dot.error { background: #dc2626; }
+.sync-status-dot.idle  { background: var(--fg-soft); }
+
 /* Info banner */
 .info-banner {
   background: var(--brand-light);
@@ -658,6 +705,10 @@ body::before {
         <h1>Rangers Auto Tracker</h1>
         <p id="appVersion">Autograph Card Collection</p>
       </div>
+      <button class="btn-sync" id="btnSync" aria-label="Sync settings" title="Backup / Sync">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        <span class="sync-dot" id="syncDot"></span>
+      </button>
       <button class="btn-add" id="btnAddCard" aria-label="Add a card">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
         Add Card
@@ -777,8 +828,40 @@ body::before {
   </div>
 </div>
 
+<!-- Sync / Backup Modal -->
+<div class="overlay" id="syncOverlay">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">GitHub Gist Backup</div>
+    <div class="modal-sub">Your collection auto-saves to a private GitHub Gist on every change. To restore on a new device, enter your token and Gist ID.</div>
+
+    <div class="sync-status-row">
+      <div class="sync-status-dot idle" id="syncStatusDot"></div>
+      <span id="syncStatusText">Not connected</span>
+    </div>
+
+    <div class="fg">
+      <label class="fl" for="fToken">GitHub Personal Access Token <span class="req">*</span></label>
+      <input class="fi" id="fToken" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+      <div style="font-size:11px;color:var(--fg-soft);margin-top:5px">Create at github.com → Settings → Developer settings → Personal access tokens → Fine-grained → grant <strong>Gists: Read and write</strong> only.</div>
+    </div>
+
+    <div class="fg">
+      <label class="fl" for="fGistId">Gist ID <span style="font-weight:400;text-transform:none">(leave blank to create new)</span></label>
+      <input class="fi" id="fGistId" type="text" placeholder="auto-generated on first sync" autocomplete="off" spellcheck="false">
+      <div style="font-size:11px;color:var(--fg-soft);margin-top:5px">On a new device, paste the Gist ID from your previous device to restore your collection.</div>
+    </div>
+
+    <div class="modal-actions" style="flex-direction:column;gap:8px">
+      <button class="mbtn mbtn-primary" id="btnConnectGist">Connect &amp; sync now</button>
+      <button class="mbtn mbtn-secondary" id="btnDisconnectGist" style="display:none">Disconnect</button>
+      <button class="mbtn mbtn-secondary" id="btnCloseSyncModal">Close</button>
+    </div>
+  </div>
+</div>
+
 <script>
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 
 // ── Default data (verified from research) ──────────
 const DEFAULT_CARDS = [
@@ -871,6 +954,113 @@ let filter = 'all';
 let search = '';
 let expanded = new Set();
 const STORE_KEY = 'rangers-auto-v1';
+const SYNC_KEY  = 'rangers-sync-v1';
+
+// ── Gist Sync ─────────────────────────────────────
+let syncSettings = { token: '', gistId: '', lastSync: null };
+let syncTimer = null;
+
+function loadSyncSettings() {
+  try {
+    const raw = localStorage.getItem(SYNC_KEY);
+    if (raw) syncSettings = { ...syncSettings, ...JSON.parse(raw) };
+  } catch(e) {}
+}
+
+function saveSyncSettings() {
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncSettings)); } catch(e) {}
+}
+
+function setSyncDot(state) {
+  const dot = document.getElementById('syncDot');
+  dot.className = 'sync-dot ' + (state || '');
+}
+
+function setSyncStatus(state, text) {
+  const dot = document.getElementById('syncStatusDot');
+  const txt = document.getElementById('syncStatusText');
+  if (dot) { dot.className = 'sync-status-dot ' + (state || 'idle'); }
+  if (txt) txt.textContent = text || 'Not connected';
+}
+
+async function pushToGist() {
+  if (!syncSettings.token) return;
+  setSyncDot('busy');
+  const payload = JSON.stringify({
+    version: VERSION,
+    lastSync: new Date().toISOString(),
+    cards: cards.map(c => ({ id: c.id, owned: c.owned, notes: c.notes, ...(c.custom ? c : {}) })),
+    exp: [...expanded]
+  }, null, 2);
+  const body = { description: 'Rangers Auto Tracker — collection backup', public: false,
+    files: { 'rangers-auto-tracker.json': { content: payload } } };
+  try {
+    let res;
+    if (syncSettings.gistId) {
+      res = await fetch(`https://api.github.com/gists/${syncSettings.gistId}`, {
+        method: 'PATCH', headers: { Authorization: `Bearer ${syncSettings.token}`,
+          'Content-Type': 'application/json', Accept: 'application/vnd.github+json' },
+        body: JSON.stringify(body)
+      });
+    } else {
+      res = await fetch('https://api.github.com/gists', {
+        method: 'POST', headers: { Authorization: `Bearer ${syncSettings.token}`,
+          'Content-Type': 'application/json', Accept: 'application/vnd.github+json' },
+        body: JSON.stringify(body)
+      });
+    }
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    syncSettings.gistId = data.id;
+    syncSettings.lastSync = new Date().toISOString();
+    saveSyncSettings();
+    setSyncDot('ok');
+    updateSyncModalUI();
+  } catch(e) {
+    setSyncDot('error');
+    console.warn('Gist sync failed', e);
+  }
+}
+
+async function pullFromGist(token, gistId) {
+  const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }
+  });
+  if (!res.ok) throw new Error(res.status);
+  const data = await res.json();
+  const file = data.files['rangers-auto-tracker.json'];
+  if (!file) throw new Error('File not found in Gist');
+  return JSON.parse(file.content);
+}
+
+function schedulePush() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushToGist, 1500);
+}
+
+function updateSyncModalUI() {
+  const connected = !!syncSettings.token;
+  document.getElementById('fToken').value = syncSettings.token || '';
+  document.getElementById('fGistId').value = syncSettings.gistId || '';
+  document.getElementById('btnDisconnectGist').style.display = connected ? '' : 'none';
+  if (connected && syncSettings.lastSync) {
+    const d = new Date(syncSettings.lastSync);
+    setSyncStatus('ok', `Synced ${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`);
+  } else if (connected) {
+    setSyncStatus('idle', 'Connected — sync pending');
+  } else {
+    setSyncStatus('idle', 'Not connected');
+  }
+}
+
+function openSyncModal() {
+  updateSyncModalUI();
+  document.getElementById('syncOverlay').classList.add('open');
+}
+
+function closeSyncModal() {
+  document.getElementById('syncOverlay').classList.remove('open');
+}
 
 // ── Storage ──────────────────────────────────────
 function load() {
@@ -903,6 +1093,7 @@ function save() {
       exp: [...expanded]
     }));
   } catch (e) {}
+  if (syncSettings.token) schedulePush();
 }
 
 // ── Helpers ──────────────────────────────────────
@@ -1133,6 +1324,8 @@ function saveCard() {
 
 // ── Init ──────────────────────────────────────────
 function init() {
+  loadSyncSettings();
+  if (syncSettings.token) setSyncDot('ok');
   cards = load();
 
   // Wire up filter tabs
@@ -1151,14 +1344,60 @@ function init() {
     render();
   });
 
-  // Add button
+  // Add card button
   document.getElementById('btnAddCard').addEventListener('click', () => openModal());
   document.getElementById('btnCancel').addEventListener('click', closeModal);
   document.getElementById('btnSave').addEventListener('click', saveCard);
 
-  // Close modal on overlay click
+  // Close add-card modal on overlay click
   document.getElementById('overlay').addEventListener('click', e => {
     if (e.target === document.getElementById('overlay')) closeModal();
+  });
+
+  // Sync modal
+  document.getElementById('btnSync').addEventListener('click', openSyncModal);
+  document.getElementById('btnCloseSyncModal').addEventListener('click', closeSyncModal);
+  document.getElementById('syncOverlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('syncOverlay')) closeSyncModal();
+  });
+  document.getElementById('btnConnectGist').addEventListener('click', async () => {
+    const token = document.getElementById('fToken').value.trim();
+    const gistId = document.getElementById('fGistId').value.trim();
+    if (!token) { showToast('Token is required'); return; }
+    setSyncStatus('idle', 'Connecting…');
+    try {
+      if (gistId) {
+        // Restore from existing Gist
+        setSyncStatus('idle', 'Restoring from Gist…');
+        const data = await pullFromGist(token, gistId);
+        syncSettings = { token, gistId, lastSync: data.lastSync || null };
+        saveSyncSettings();
+        // Merge restored data into localStorage and reload
+        localStorage.setItem(STORE_KEY, JSON.stringify({ cards: data.cards || [], exp: data.exp || [] }));
+        cards = load();
+        updateStats();
+        render();
+        showToast('Collection restored from Gist!');
+      } else {
+        // New connection — push current data
+        syncSettings = { token, gistId: '', lastSync: null };
+        saveSyncSettings();
+        await pushToGist();
+        showToast('Connected! Collection backed up to Gist.');
+      }
+      updateSyncModalUI();
+      setSyncDot('ok');
+    } catch(e) {
+      setSyncStatus('error', 'Error: ' + (e.message || 'check token / Gist ID'));
+      setSyncDot('error');
+    }
+  });
+  document.getElementById('btnDisconnectGist').addEventListener('click', () => {
+    syncSettings = { token: '', gistId: '', lastSync: null };
+    saveSyncSettings();
+    setSyncDot('');
+    updateSyncModalUI();
+    showToast('Disconnected from Gist');
   });
 
   // Enter to save in modal
