@@ -1086,7 +1086,7 @@ body::before {
 </div>
 
 <script>
-const VERSION = '1.9.0';
+const VERSION = '1.9.1';
 
 // ── Default data (verified from research) ──────────
 const DEFAULT_CARDS = [
@@ -1908,6 +1908,22 @@ function init() {
 
   updateStats();
   render();
+
+  // Auto-restore from Gist on startup — recovers from iOS clearing localStorage
+  if (syncSettings.token && syncSettings.gistId) {
+    setSyncDot('busy');
+    pullFromGist(syncSettings.token, syncSettings.gistId).then(data => {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ cards: data.cards || [], exp: data.exp || [] }));
+      cards = load();
+      updateStats();
+      render();
+      syncSettings.lastSync = data.lastSync || null;
+      saveSyncSettings();
+      setSyncDot('ok');
+    }).catch(() => {
+      setSyncDot('error');
+    });
+  }
 }
 
 init();
